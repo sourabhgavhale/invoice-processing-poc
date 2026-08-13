@@ -1,0 +1,20 @@
+# Python
+__pycache__/
+*.py[cod]
+*.sqlite
+backend/venv/
+.venv/
+*.egg-info/
+.pytest_cache/
+
+# Node / CAP
+node_modules/
+gen/
+cds-gen/
+
+# macOS
+.DS_Store
+
+# environment
+.env
+.env.local

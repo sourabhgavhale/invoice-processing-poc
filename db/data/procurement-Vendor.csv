@@ -1,0 +1,6 @@
+ID,vendorCode,name,address,taxID,currency,status
+vnd-1,VEND001,Acme Supplies Ltd.,"123 Acme Road, Springfield, IL 62701",ACME-TAX-001,USD,ACTIVE
+vnd-2,VEND002,Global IT Solutions,"88 Tech Park, Metropolis, CA 94016",GITS-TAX-045,USD,ACTIVE
+vnd-3,VEND003,PaperWorks Co.,"45 Station Ave, Smalltown, TX 75001",PAPER-TAX-332,USD,ACTIVE
+vnd-4,VEND004,Northwind Traders,"1 Market St, Seattle, WA 98101",NWT-TAX-210,USD,ACTIVE
+vnd-5,VEND005,Contoso Ltd.,"500 Corporate Blvd, Redmond, WA 98052",CONT-TAX-777,USD,ACTIVE

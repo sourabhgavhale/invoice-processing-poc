@@ -1,0 +1,40 @@
+<mvc:View
+  controllerName="app.invoices.webapp.controller.Main"
+  xmlns="sap.m"
+  xmlns:mvc="sap.ui.core.mvc"
+  displayBlock="true">
+  <App>
+    <Page title="Intelligent Invoice Processing">
+      <content>
+        <VBox class="sapUiSmallMargin">
+          <HBox alignItems="Center" justifyContent="SpaceBetween">
+            <Title level="H1" text="Invoice Upload &amp; Match" />
+            <Button text="Refresh Suggestions" press=".onRefresh" />
+          </HBox>
+
+          <Panel headerText="Upload receipts (drag & drop or click)" expandable="false" class="sapUiNoContentPadding">
+            <VBox class="sapUiSmallMargin">
+              <HTML content='&lt;div id="dropzone" style="border:2px dashed #C7D2E0; padding:30px; text-align:center; border-radius:6px;"&gt;Drop files here or click "Select Files"&lt;/div&gt;' />
+              <HBox class="sapUiSmallMarginTop" justifyContent="Start" alignItems="Center" spacing="Small">
+                <Button id="selectBtn" text="Select Files" press=".onSelectFiles" />
+                <Button id="uploadBtn" text="Upload Selected" press=".onUploadFiles" type="Emphasized" />
+                <Button id="matchBtn" text="Get Suggestions" press=".onGetSuggestions" />
+              </HBox>
+              <List id="fileList" headerText="Selected Files" items="{/files}">
+                <StandardListItem title="{name}" description="{size} bytes" />
+              </List>
+            </VBox>
+          </Panel>
+
+          <Panel headerText="Match Suggestions" expandable="true" class="sapUiSmallMarginTop">
+            <VBox>
+              <List id="suggestionsList" items="{/suggestions}">
+                <StandardListItem title="{poNumber}" description="{matchScore} - {reason}" />
+              </List>
+            </VBox>
+          </Panel>
+        </VBox>
+      </content>
+    </Page>
+  </App>
+</mvc:View>

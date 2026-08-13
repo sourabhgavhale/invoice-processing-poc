@@ -1,0 +1,430 @@
+<!doctype html>
+<html>
+  <head>
+    <meta charset="utf-8" />
+    <title>Invoice Processing POC - UI (JS Runtime)</title>
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <!-- UI5 CDN for quick POC -->
+    <script
+      id="sap-ui-bootstrap"
+      src="https://ui5.sap.com/resources/sap-ui-core.js"
+      data-sap-ui-theme="sap_fiori_3"
+      data-sap-ui-libs="sap.m"
+      data-sap-ui-compatVersion="edge"
+      data-sap-ui-preload="async">
+    </script>
+
+    <script>
+      // Build the UI imperatively to avoid XML parsing/namespace issues in this POC.
+      const API_BASE = "http://localhost:8000/api/v1";
+
+      sap.ui.getCore().attachInit(async function () {
+        const Page = new sap.m.Page({
+          // Top header approximating SAP One -- logo + title + actions (polished)
+          customHeader: new sap.m.Bar({
+            design: "Header",
+            contentLeft: [
+              new sap.m.Image({
+                src: "https://sap.com/favicon.ico",
+                height: "32px",
+                decorative: false,
+                press: function () { window.open("https://www.sap.com","_blank"); }
+              }),
+              new sap.m.Title({
+                text: "SAP — Invoice POC",
+                level: "H2",
+                width: "260px"
+              })
+            ],
+            contentMiddle: [],
+            contentRight: [
+              // Search input wired to a global performSearch function (defined below)
+              new sap.m.Input("searchInput", {
+                placeholder: "Search invoices...",
+                width: "320px",
+                showSuggestion: false,
+                liveChange: function (o) { if (window.performSearch) window.performSearch(o.getParameter("value")); }
+              }),
+              new sap.m.Button({ icon: "sap-icon://bell", type: "Transparent" }),
+              new sap.m.Button({ icon: "sap-icon://person-placeholder", type: "Transparent" })
+            ]
+          }),
+
+          content: [
+            new sap.m.VBox({
+              items: [
+                // Hero carousel: rotating promotional / status tiles to make UI more dynamic
+                new sap.m.Carousel({
+                  pages: [
+                    new sap.m.Panel({
+                      headerText: "Overview",
+                      content: new sap.m.HBox({
+                        justifyContent: "SpaceBetween",
+                        items: [
+                          new sap.m.VBox({
+                            items: [
+                              new sap.m.Title({ level: "H3", text: "Processing Today" }),
+                              new sap.m.Text({ text: "24 receipts processed" })
+                            ]
+                          }),
+                          new sap.m.VBox({
+                            items: [
+                              new sap.m.Title({ level: "H3", text: "Auto-Approved" }),
+                              new sap.m.Text({ text: "8 invoices" }),
+                              new sap.m.Button({ text: "View Dashboard", type: "Transparent" })
+                            ],
+                            alignItems: "End"
+                          })
+                        ]
+                      }),
+                      height: "120px",
+                      width: "100%"
+                    }),
+                    new sap.m.Panel({
+                      headerText: "Tips",
+                      content: new sap.m.HBox({
+                        justifyContent: "Start",
+                        items: [
+                          new sap.m.VBox({
+                            items: [
+                              new sap.m.Title({ level: "H3", text: "Tip: Use high-res scans" }),
+                              new sap.m.Text({ text: "Higher OCR accuracy with 300dpi+" })
+                            ]
+                          })
+                        ]
+                      }),
+                      height: "120px",
+                      width: "100%"
+                    })
+                  ],
+                  showPageIndicator: true,
+                  height: "140px"
+                }),
+
+                // Compact action row (title + refresh)
+                new sap.m.HBox({
+                  justifyContent: "SpaceBetween",
+                  items: [
+                    new sap.m.Title({ level: "H2", text: "Invoice Upload & Match" }),
+                    new sap.m.Button({ text: "Refresh Suggestions", press: onRefresh })
+                  ],
+                  class: "sapUiSmallMarginTop"
+                }),
+
+                // Main interactive panel: upload and file list
+                new sap.m.Panel({
+                  headerText: "Upload receipts (drag & drop or click)",
+                  content: [
+                    new sap.m.VBox({
+                      items: [
+                        new sap.ui.core.HTML({
+                          content:
+                            '<div id="dropzone" class="heroTile" style="min-height:70px; display:flex; align-items:center; justify-content:center;">Drop files here or click \"Select Files\"</div>'
+                        }),
+                        new sap.m.HBox({
+                          items: [
+                            new sap.m.Button({ text: "Select Files", press: onSelectFiles }),
+                            new sap.m.Button({ text: "Upload Selected", type: "Emphasized", press: onUploadFiles }),
+                            new sap.m.Button({ text: "Get Suggestions", press: onGetSuggestions })
+                          ],
+                          fitContainer: false,
+                          justifyContent: "Start",
+                          spacing: "Small"
+                        }),
+                        new sap.m.List("fileList", {
+                          headerText: "Selected Files"
+                        })
+                      ]
+                    })
+                  ]
+                }),
+
+
+                // Suggestions panel (existing)
+                new sap.m.Panel({
+                  headerText: "Match Suggestions",
+                  expandable: true,
+                  content: [new sap.m.List("suggestionsList", { headerText: "Suggestions" })]
+                })
+              ]
+            })
+          ]
+        });
+
+        Page.placeAt("content");
+
+        // Global search helper used by header search input
+        // Debounced to avoid excessive backend calls
+        window.performSearch = (function () {
+          let timer = null;
+          return function (q) {
+            if (timer) clearTimeout(timer);
+            timer = setTimeout(async function () {
+              try {
+                const term = (q || "").trim();
+                if (!term) return;
+                // Basic search: call receipts list and filter by filename or OCR invoice number if backend supports it.
+                const resp = await fetch(API_BASE + "/purchase-orders/");
+                // Fallback: call receipts endpoint and filter client-side
+                const receiptsResp = await fetch(API_BASE + "/receipts/");
+                if (!receiptsResp.ok) return;
+                const j = await receiptsResp.json();
+                const items = j.items || [];
+                const matches = items.filter(r =>
+                  (r.fileName || "").toLowerCase().includes(term.toLowerCase())
+                ).slice(0,10);
+                // Show quick search results in console for now; could render in a popover later
+                console.debug("Search matches for", term, matches);
+                sap.m.MessageToast.show("Search: " + term + " (" + matches.length + " matches)");
+              } catch (e) {
+                console.warn("Search failed", e);
+              }
+            }, 350);
+          };
+        })();
+
+        // Client state
+        window.__poc_files = [];
+
+        // Wire dropzone after DOM ready
+        const dz = document.getElementById("dropzone");
+        if (dz) {
+          dz.addEventListener("dragover", (e) => {
+            e.preventDefault();
+            dz.style.background = "#eef6ff";
+          });
+          dz.addEventListener("dragleave", () => (dz.style.background = "transparent"));
+          dz.addEventListener("drop", (e) => {
+            e.preventDefault();
+            dz.style.background = "transparent";
+            const files = Array.from(e.dataTransfer.files || []);
+            addFiles(files);
+          });
+          dz.addEventListener("click", onSelectFiles);
+        }
+
+        function addFiles(files) {
+          window.__poc_files = (window.__poc_files || []).concat(files);
+          const list = sap.ui.getCore().byId("fileList");
+          list.removeAllItems();
+          (window.__poc_files || []).forEach((f) => {
+            list.addItem(new sap.m.StandardListItem({ title: f.name, description: f.size + " bytes" }));
+          });
+          sap.m.MessageToast.show(files.length + " file(s) added");
+        }
+
+        function onSelectFiles() {
+          const input = document.createElement("input");
+          input.type = "file";
+          input.multiple = true;
+          input.onchange = (e) => addFiles(Array.from(e.target.files || []));
+          input.click();
+        }
+
+        async function onUploadFiles() {
+          const files = window.__poc_files || [];
+          if (!files.length) {
+            sap.m.MessageToast.show("No files selected");
+            return;
+          }
+          const results = [];
+          for (const f of files) {
+            const fd = new FormData();
+            fd.append("file", f, f.name);
+            try {
+              const resp = await fetch(API_BASE + "/receipts/upload", { method: "POST", body: fd });
+              if (!resp.ok) {
+                const txt = await resp.text();
+                sap.m.MessageToast.show("Upload failed: " + resp.status);
+                console.error("Upload failed", resp.status, txt);
+                continue;
+              }
+              const data = await resp.json();
+              results.push(data);
+            } catch (err) {
+              sap.m.MessageToast.show("Upload error");
+              console.error("Upload error", err);
+            }
+          }
+          sap.m.MessageToast.show("Uploaded " + results.length + " file(s)");
+          window.__poc_files = [];
+          sap.ui.getCore().byId("fileList").removeAllItems();
+        }
+
+        async function onGetSuggestions() {
+          try {
+            const resp = await fetch(API_BASE + "/receipts/");
+            if (!resp.ok) {
+              sap.m.MessageToast.show("Failed to list receipts");
+              return;
+            }
+            const list = await resp.json();
+            const items = list.items || [];
+            if (!items.length) {
+              sap.m.MessageToast.show("No receipts found. Upload first.");
+              return;
+            }
+            const latest = items[0];
+            const sresp = await fetch(`${API_BASE}/receipts/${latest.id}/suggestions`);
+            if (!sresp.ok) {
+              sap.m.MessageToast.show("No suggestions");
+              return;
+            }
+            const suggestions = await sresp.json();
+            const listCtrl = sap.ui.getCore().byId("suggestionsList");
+            listCtrl.removeAllItems();
+            (suggestions || []).forEach((s) => {
+              // Use sap.m.ObjectStatus and UI5 ValueState tokens for theme-aligned coloring.
+              const score = Number(s.matchScore);
+              let vs = sap.ui.core.ValueState.None;
+              if (!isNaN(score)) {
+                if (score >= 0.95) vs = sap.ui.core.ValueState.Success;
+                else if (score >= 0.70) vs = sap.ui.core.ValueState.Warning;
+                else vs = sap.ui.core.ValueState.Error;
+              }
+
+              // Create an ObjectStatus showing the numeric score (right-aligned style)
+              const status = new sap.m.ObjectStatus({
+                text: (s.matchScore !== undefined ? String(s.matchScore) : ""),
+                state: vs,
+                active: false
+              });
+
+              // Build a compact layout: status + title/description
+              const contentBox = new sap.m.HBox({
+                alignItems: "Center",
+                items: [
+                  // Small status indicator
+                  status,
+                  // Title + reason stacked vertically
+                  new sap.m.VBox({
+                    items: [
+                      new sap.m.Title({
+                        level: "H4",
+                        text: s.poNumber || s.poId || s.suggestionId
+                      }),
+                      new sap.m.Text({
+                        text: s.reason || ""
+                      })
+                    ]
+                  })
+                ],
+                spacer: false
+              });
+
+              const customItem = new sap.m.CustomListItem({
+                content: [contentBox]
+              });
+
+              listCtrl.addItem(customItem);
+            });
+            sap.m.MessageToast.show("Suggestions loaded: " + (suggestions.length || 0));
+          } catch (err) {
+            console.error("Error fetching suggestions", err);
+            sap.m.MessageToast.show("Error fetching suggestions");
+          }
+        }
+
+        function onRefresh() {
+          sap.m.MessageToast.show("Refresh clicked");
+          onGetSuggestions();
+        }
+      });
+    </script>
+
+    <style>
+      /* SAP-inspired color tokens (POC). These follow SAP Fiori 3 semantics.
+         For production, use the official UI5 theme variables instead of hardcoding. */
+      :root{
+        --sapPositive: #0a6a0a;    /* success / good (green) */
+        --sapCritical: #e9730c;    /* critical / warning (orange) */
+        --sapNegative: #bb0000;    /* negative / error (red) */
+        --sapNeutral: #6a6d70;     /* neutral / info (grey) */
+        --sapBackground: #ffffff;
+        --sapSurface: #f4f6f8;
+        --sapAccent: #0a6ed1;      /* primary accent (blue) */
+      }
+
+      html,body { height:100%; margin:0; background:var(--sapBackground); color: #222; font-family: "72", "72full", Arial, Helvetica, sans-serif; }
+      #content { height:100%; padding:12px; box-sizing:border-box; }
+
+      /* Hero tile styling */
+      .heroTile {
+        border-radius: 6px;
+        box-shadow: 0 1px 3px rgba(0,0,0,0.06);
+        padding: 12px;
+        background: linear-gradient(180deg, rgba(10,110,209,0.03), rgba(255,255,255,0.00));
+        transition: transform 0.3s ease, box-shadow 0.3s ease;
+      }
+      .heroTile:hover { transform: translateY(-4px); box-shadow: 0 6px 24px rgba(10,110,209,0.08); }
+
+      /* Dropzone styling */
+      #dropzone {
+        border:2px dashed rgba(10,110,209,0.18);
+        background: linear-gradient(180deg, rgba(10,110,209,0.02), rgba(10,110,209,0.00));
+        color: #222;
+      }
+
+      /* Suggestion criticality styles (applied to list items) */
+      .suggestion-positive .sapMStdListItemTitle,
+      .suggestion-positive .sapMStdListItemDescr {
+        color: var(--sapPositive);
+      }
+      .suggestion-critical .sapMStdListItemTitle,
+      .suggestion-critical .sapMStdListItemDescr {
+        color: var(--sapCritical);
+      }
+      .suggestion-negative .sapMStdListItemTitle,
+      .suggestion-negative .sapMStdListItemDescr {
+        color: var(--sapNegative);
+      }
+      .suggestion-neutral .sapMStdListItemTitle,
+      .suggestion-neutral .sapMStdListItemDescr {
+        color: var(--sapNeutral);
+      }
+
+      /* Add a subtle left border indicator */
+      .suggestion-positive .sapMStdListItem {
+        border-left: 4px solid var(--sapPositive);
+        padding-left: 8px;
+      }
+      .suggestion-critical .sapMStdListItem {
+        border-left: 4px solid var(--sapCritical);
+        padding-left: 8px;
+      }
+      .suggestion-negative .sapMStdListItem {
+        border-left: 4px solid var(--sapNegative);
+        padding-left: 8px;
+      }
+      .suggestion-neutral .sapMStdListItem {
+        border-left: 4px solid var(--sapNeutral);
+        padding-left: 8px;
+      }
+
+      /* Keep UI5 spacing consistent */
+      .sapMPage, .sapMPanel {
+        background: var(--sapSurface);
+      }
+
+      /* Header / SAP One-like accent styling */
+      .sapMBar {
+        background: linear-gradient(90deg, var(--sapAccent), #0771b8);
+        color: #ffffff;
+      }
+      .sapMBar .sapMBtn, .sapMBar .sapMInputBaseInner {
+        color: #ffffff;
+      }
+      .sapMBar .sapMInputBase {
+        background: #ffffff;
+        border-radius: 4px;
+        padding: 2px 6px;
+      }
+      .sapMBar .sapMTitle {
+        color: #ffffff;
+      }
+    </style>
+  </head>
+  <body class="sapUiBody">
+    <div id="content"></div>
+  </body>
+</html>

@@ -1,0 +1,34 @@
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+backend/venv/
+.env
+.env.local
+*.sqlite
+*.db
+poc.db
+db.sqlite
+db.sqlite-wal
+db.sqlite-shm
+
+# Node / CAP build artifacts
+node_modules/
+gen/
+cds-gen/
+package-lock.json
+
+# Editor / OS
+.DS_Store
+.vscode/
+.idea/
+
+# Logs
+*.log
+backend.log
+cds-watch.log
+
+# Temporary & archives
+*.zip
+*.tar.gz

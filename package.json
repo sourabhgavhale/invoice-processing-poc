@@ -1,0 +1,40 @@
+{
+  "name": "invoice-processing-poc",
+  "version": "0.1.0",
+  "private": true,
+  "description": "SAP CAP project for Intelligent Invoice Processing POC",
+  "main": "srv/index.js",
+  "scripts": {
+    "start": "cds-serve",
+    "watch": "cds watch",
+    "build": "cds build",
+    "deploy:sqlite": "cds deploy --to sqlite",
+    "deploy:hana": "cds deploy --to hana",
+    "lint": "eslint ."
+  },
+  "dependencies": {
+    "@cap-js/sqlite": "^3.0.2",
+    "@sap/cds": "^10.0.5"
+  },
+  "devDependencies": {
+    "@sap/cds-dk": "^10.0.7"
+  },
+  "cds": {
+    "requires": {
+      "db": {
+        "kind": "sqlite"
+      },
+      "auth": {
+        "kind": "dummy"
+      }
+    },
+    "features": {
+      "assertIntegrityType": "DB"
+    },
+    "i18n": {
+      "default_language": "en"
+    }
+  },
+  "author": "",
+  "license": "Apache-2.0"
+}

@@ -1,0 +1,14 @@
+{
+  "build": {
+    "tasks": [
+      { "for": "hana", "src": "db" },
+      { "for": "node-cf", "src": "srv" }
+    ]
+  },
+  "hana": {
+    "deploy-format": "hdbtable"
+  },
+  "sql": {
+    "native_hana_associations": false
+  }
+}

@@ -1,0 +1,58 @@
+{
+  "xsappname": "invoice-processing-poc",
+  "tenant-mode": "dedicated",
+  "scopes": [
+    {
+      "name": "$XSAPPNAME.VIEWER",
+      "description": "Read-only access to invoices and receipts"
+    },
+    {
+      "name": "$XSAPPNAME.PROCESSOR",
+      "description": "Upload/process receipts"
+    },
+    {
+      "name": "$XSAPPNAME.APPROVER",
+      "description": "Approve or reject invoices"
+    },
+    {
+      "name": "$XSAPPNAME.ADMIN",
+      "description": "Full administrative access"
+    }
+  ],
+  "role-templates": [
+    {
+      "name": "InvoiceViewer",
+      "description": "Viewer role - can view invoices and receipts",
+      "scope-references": [
+        "$XSAPPNAME.VIEWER"
+      ]
+    },
+    {
+      "name": "InvoiceProcessor",
+      "description": "Processor role - can upload and process receipts",
+      "scope-references": [
+        "$XSAPPNAME.VIEWER",
+        "$XSAPPNAME.PROCESSOR"
+      ]
+    },
+    {
+      "name": "InvoiceApprover",
+      "description": "Approver role - can approve/reject invoices",
+      "scope-references": [
+        "$XSAPPNAME.VIEWER",
+        "$XSAPPNAME.PROCESSOR",
+        "$XSAPPNAME.APPROVER"
+      ]
+    },
+    {
+      "name": "InvoiceAdmin",
+      "description": "Administrator - full access",
+      "scope-references": [
+        "$XSAPPNAME.VIEWER",
+        "$XSAPPNAME.PROCESSOR",
+        "$XSAPPNAME.APPROVER",
+        "$XSAPPNAME.ADMIN"
+      ]
+    }
+  ]
+}

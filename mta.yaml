@@ -1,0 +1,41 @@
+_schema-version: "3.2"
+ID: invoice-processing-poc
+version: 0.1.0
+modules:
+  - name: invoice-poc-srv
+    type: nodejs
+    path: .
+    requires:
+      - name: hana-service
+      - name: xsuaa
+
+  - name: invoice-poc-db
+    type: hdb
+    path: gen/db
+    requires:
+      - name: hana-service
+
+  - name: invoice-poc-python
+    type: python
+    path: backend
+    requires:
+      - name: xsuaa
+      - name: destination
+
+  - name: invoice-poc-ui
+    type: html5
+    path: app
+
+resources:
+  - name: hana-service
+    type: com.sap.xs.hana-hdi-container
+    properties:
+      service: hana
+  - name: xsuaa
+    type: com.sap.xs.uaa
+    properties:
+      xsappname: invoice-processing-poc
+  - name: destination
+    type: org.cloudfoundry.managed-service
+    properties:
+      service: destination

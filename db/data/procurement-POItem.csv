@@ -1,0 +1,14 @@
+ID,po_ID,lineNumber,description,quantity,unitPrice,totalPrice,materialCode
+poi-1,po-1,1,Office Chairs,10,75.00,750.00,MAT-CHAIR-01
+poi-2,po-1,2,Stationery Pack,20,25.00,500.00,MAT-STN-02
+poi-3,po-2,1,High-End Servers,2,12000.00,24000.00,MAT-SERV-01
+poi-4,po-2,2,Rack Units,10,100.00,1000.00,MAT-RACK-02
+poi-5,po-3,1,Printer Paper (Reams),5,30.00,150.00,MAT-PPR-01
+poi-6,po-4,1,Laptops,5,1400.00,7000.00,MAT-LTP-01
+poi-7,po-4,2,Laptop Bags,5,160.00,800.00,MAT-BAG-02
+poi-8,po-5,1,Network Switch,3,4500.00,13500.00,MAT-SW-01
+poi-9,po-6,1,Workstations,4,8000.00,32000.00,MAT-WS-01
+poi-10,po-7,1,USB Drives,50,5.00,250.00,MAT-USB-01
+poi-11,po-8,1,Office Desks,10,420.00,4200.00,MAT-DSK-01
+poi-12,po-9,1,Monitor 24",5,199.00,995.00,MAT-MON-24
+poi-13,po-10,1,Enterprise Licenses,10,2750.00,27500.00,MAT-LIC-01
